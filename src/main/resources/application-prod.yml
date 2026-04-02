@@ -1,0 +1,66 @@
+server:
+  port: 9090
+
+spring:
+  application:
+    name: api-adapter
+  datasource:
+    url: jdbc:postgresql://wonderla-adapter-logs-db.cuvoe83vyuay.ap-south-1.rds.amazonaws.com/adapterlogsdb_prod
+    username: wonderla
+    password: c$$.QpqHylVTMk38gt2zHMrznjIUGEL
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: false
+
+logging:
+  level:
+    io.github.resilience4j.retry: DEBUG
+    io.github.resilience4j.circuitbreaker: DEBUG
+
+resilience4j:
+  retry:
+    instances:
+      bookingRetry:
+        max-attempts: 3
+        wait-duration: 1s
+        retry-exceptions:
+          - org.springframework.web.reactive.function.client.WebClientRequestException
+          - java.net.ConnectException
+          - java.io.IOException
+
+  circuitbreaker:
+    instances:
+      bookingCircuit:
+        register-health-indicator: true
+        sliding-window-size: 5
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        record-exceptions:
+          - java.net.ConnectException
+          - java.io.IOException
+          - org.springframework.web.reactive.function.client.WebClientRequestException
+
+api:
+  url: https://alb.wonderla.com/online_booking/QBService/updateBookingData
+  cancel-url: https://alb.wonderla.com/online_booking/QBService/cancelBookingData
+  key: d8f3a7c2-5b6e-4e4f-b9e5-8f7e4c9c1234
+  host: alb.wonderla.com
+  username: wlaext
+  password: testpwd123
+  max-retry-count: 3
+  source: 3MD
+  target: Tharka
+  tharak-login-path: /online_booking/tokenAuth/generateToken
+  wait-duration-millseconds: 2000
+
+user:
+  username: admin
+  password: admin@123
